@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#170a20" />
+    <title>Happy Birthday, My Love</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="stars" aria-hidden="true"></div>
+    <header class="hero" id="top">
+      <nav class="nav" aria-label="Main navigation">
+        <a class="brand" href="#top" aria-label="Birthday page home">
+          <span>For</span> My Love
+        </a>
+        <button class="menu-button" type="button" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+        <div class="nav-links">
+          <a href="#memories">Memories</a>
+          <button class="note-button" type="button" data-open-note>Secret note</button>
+        </div>
+      </nav>
+
+      <div class="hero-photo" id="memories" aria-label="Birthday photo and video slideshow">
+        <div class="gallery" id="gallery" aria-live="polite">
+          <p class="loading">Gathering our memories…</p>
+        </div>
+        <div class="slideshow-controls" id="slideshow-controls" hidden>
+          <button type="button" class="slide-arrow" id="previous-slide" aria-label="Previous memory">←</button>
+          <span class="slide-count" id="slide-count" aria-live="polite"></span>
+          <button type="button" class="slide-toggle" id="toggle-slideshow" aria-label="Pause slideshow">Pause</button>
+          <button type="button" class="slide-arrow" id="next-slide" aria-label="Next memory">→</button>
+        </div>
+      </div>
+
+      <main class="hero-content">
+        <p class="eyebrow">Today is all about you</p>
+        <h1 id="headline">Happy Birthday, Beautiful!</h1>
+        <p class="celebration-icons" aria-hidden="true">🎂 <span>♥</span></p>
+        <p class="hero-message" id="message">
+          Every moment with you is my favorite memory.
+        </p>
+        <button class="music-button share-card-trigger" type="button" data-open-share-card disabled>
+          Make a birthday story card
+        </button>
+        <button class="music-button" type="button" data-play-song hidden>
+          Tap to play birthday music
+        </button>
+      </main>
+
+      <div class="hero-footer" aria-hidden="true">
+        <span>Happy Birthday</span>
+        <span class="heart">♥</span>
+        <span>With all my love</span>
+      </div>
+    </header>
+
+    <div class="celebration-layer" id="celebration-layer" aria-hidden="true"></div>
+
+    <footer>
+      <p>Made with <span aria-label="love">♥</span> just for you</p>
+    </footer>
+
+    <dialog class="note-modal" id="note-modal">
+      <button class="modal-close" type="button" aria-label="Close secret note" data-close-note>×</button>
+      <p class="eyebrow">A little secret</p>
+      <h2>For My Love</h2>
+      <p id="secret-note"></p>
+    </dialog>
+
+    <dialog class="note-modal share-card-modal" id="share-card-dialog">
+      <button class="modal-close" type="button" aria-label="Close story card" data-close-share-card>×</button>
+      <p class="eyebrow">Ready for your story</p>
+      <h2>Birthday edition</h2>
+      <p class="share-card-intro">A little birthday news worth sharing.</p>
+      <img class="share-card-preview" id="share-card-preview" alt="Preview of the birthday story card" hidden />
+      <div class="share-card-actions">
+        <button class="share-card-action" id="download-share-card" type="button" disabled>Download card</button>
+        <button class="share-card-action share-card-action-secondary" id="share-share-card" type="button" disabled>
+          Share card
+        </button>
+      </div>
+      <p class="share-card-status" id="share-card-status" role="status" aria-live="polite">
+        Preparing your birthday card…
+      </p>
+    </dialog>
+
+    <button class="back-to-top" type="button" aria-label="Back to top">↑</button>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
