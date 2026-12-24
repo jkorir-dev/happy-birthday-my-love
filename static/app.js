@@ -44,8 +44,20 @@ async function loadBirthdayData() {
     const videos = (data.videos || []).map((video) => ({ ...video, type: "video" }));
     featuredPhoto = photos[0];
     openShareCardButton.disabled = !featuredPhoto;
-    slides = photos.slice();
-    slides.splice(Math.min(1, slides.length), 0, ...videos);
+    slides = [];
+    if (!photos.length) {
+      slides.push(...videos);
+    } else {
+      let nextVideo = 0;
+      photos.forEach((photo, index) => {
+        slides.push(photo);
+        const videosToInsert = Math.floor(((index + 1) * videos.length) / photos.length);
+        while (nextVideo < videosToInsert) {
+          slides.push(videos[nextVideo]);
+          nextVideo += 1;
+        }
+      });
+    }
     renderSlideshow();
     renderSong(data.song);
   } catch (error) {
@@ -346,7 +358,7 @@ function showSlide(index) {
   media.src = slide.url;
   if (slide.type === "video") {
     media.play().catch((error) => {
-      if (error.name !== "NotAllowedError") {
+      if (error.name !== "NotAllowedError" && error.name !== "AbortError") {
         console.error("Video playback could not start.", error);
       }
     });
