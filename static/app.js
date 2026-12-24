@@ -6,8 +6,7 @@ const backToTop = document.querySelector(".back-to-top");
 const slideshowControls = document.querySelector("#slideshow-controls");
 const slideCount = document.querySelector("#slide-count");
 const toggleSlideshowButton = document.querySelector("#toggle-slideshow");
-const musicButton = document.querySelector("[data-play-song]");
-const musicHelp = "Autoplay was blocked by your browser. Tap to start the birthday song.";
+const musicStatus = document.querySelector("#music-status");
 const celebrationLayer = document.querySelector("#celebration-layer");
 const openShareCardButton = document.querySelector("[data-open-share-card]");
 const shareCardDialog = document.querySelector("#share-card-dialog");
@@ -22,6 +21,7 @@ let slideshowTimer;
 let slideshowPlaying = true;
 let celebrationTimer;
 let celebrationStartsLeft = Math.random() < 0.5;
+let birthdayAudio;
 let featuredPhoto;
 let shareCardBlob;
 let shareCardPreviewUrl;
@@ -65,41 +65,64 @@ function renderSlideshow() {
 
 function renderSong(song) {
   if (!song.preview_url) {
-    musicButton.textContent = "Birthday song unavailable";
-    musicButton.disabled = true;
-    musicButton.hidden = false;
+    musicStatus.textContent = "Birthday music is unavailable.";
+    musicStatus.hidden = false;
+    console.error("Birthday song is unavailable.");
     return;
   }
 
   const audio = document.createElement("audio");
+  birthdayAudio = audio;
   audio.src = song.preview_url;
   audio.autoplay = true;
   audio.loop = true;
-  audio.preload = "none";
+  audio.preload = "auto";
   audio.hidden = true;
   audio.setAttribute("aria-label", `Background music: ${song.title}`);
   audio.addEventListener("play", () => {
-    musicButton.hidden = true;
-  });
-  audio.addEventListener("pause", () => {
-    if (!audio.ended) {
-      musicButton.textContent = "Resume birthday music";
-      musicButton.hidden = false;
-    }
+    musicStatus.hidden = true;
+    removeMusicRetryListeners();
   });
   audio.addEventListener("error", () => {
-    musicButton.textContent = "Birthday song unavailable";
-    musicButton.disabled = true;
-    musicButton.hidden = false;
+    musicStatus.textContent = "Birthday music could not load. Please check your connection.";
+    musicStatus.hidden = false;
+    console.error("Birthday music failed to load.", audio.error);
   });
 
   document.body.append(audio);
-  audio.play().catch((error) => {
-    musicButton.textContent = "Tap to play birthday music";
-    musicButton.hidden = false;
-    console.info(musicHelp, error);
+  playBirthdayMusic();
+}
+
+function retryBirthdayMusic() {
+  if (!birthdayAudio || !birthdayAudio.paused) return;
+  playBirthdayMusic();
+}
+
+function playBirthdayMusic() {
+  birthdayAudio.play().catch((error) => {
+    if (error.name === "NotAllowedError") {
+      musicStatus.textContent = "Tap anywhere to start the birthday music.";
+      musicStatus.hidden = false;
+      console.info("Autoplay was blocked; waiting for a tap or key press.", error);
+      return;
+    }
+    musicStatus.textContent = "Birthday music could not start. Please check your connection.";
+    musicStatus.hidden = false;
+    console.error("Birthday music could not start.", error);
   });
 }
+
+function removeMusicRetryListeners() {
+  document.removeEventListener("pointerdown", retryBirthdayMusic);
+  document.removeEventListener("touchend", retryBirthdayMusic);
+  document.removeEventListener("click", retryBirthdayMusic);
+  document.removeEventListener("keydown", retryBirthdayMusic);
+}
+
+document.addEventListener("pointerdown", retryBirthdayMusic);
+document.addEventListener("touchend", retryBirthdayMusic, { passive: true });
+document.addEventListener("click", retryBirthdayMusic);
+document.addEventListener("keydown", retryBirthdayMusic);
 
 async function createStoryCard(photo) {
   const image = new Image();
@@ -355,19 +378,6 @@ function moveSlide(direction) {
 
 document.querySelector("#previous-slide").addEventListener("click", () => moveSlide(-1));
 document.querySelector("#next-slide").addEventListener("click", () => moveSlide(1));
-
-musicButton.addEventListener("click", () => {
-  const audio = document.querySelector("body > audio");
-  if (!audio) return;
-
-  if (audio.paused) {
-    audio.play().catch((error) => {
-      console.info(musicHelp, error);
-    });
-  } else {
-    audio.pause();
-  }
-});
 
 toggleSlideshowButton.addEventListener("click", () => {
   slideshowPlaying = !slideshowPlaying;
