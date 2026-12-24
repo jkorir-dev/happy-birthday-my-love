@@ -23,6 +23,7 @@ let celebrationTimer;
 let celebrationStartsLeft = Math.random() < 0.5;
 let birthdayAudio;
 const preloadedPhotoUrls = new Set();
+const preloadedVideoUrls = new Set();
 let featuredPhoto;
 let shareCardBlob;
 let shareCardPreviewUrl;
@@ -61,7 +62,6 @@ function renderSlideshow() {
 
   slideshowControls.hidden = false;
   showSlide(0);
-  updateSlideshowTimer();
 }
 
 function preloadUpcomingPhotos() {
@@ -83,6 +83,27 @@ function preloadUpcomingPhotos() {
     image.src = upcoming.url;
     preloadedCount += 1;
   }
+}
+
+function preloadUpcomingVideo() {
+  const upcoming = slides
+    .slice(activeSlide + 1)
+    .concat(slides.slice(0, activeSlide))
+    .find((slide) => slide.type === "video" && !preloadedVideoUrls.has(slide.url));
+  if (!upcoming) return;
+
+  const video = document.createElement("video");
+  video.preload = "metadata";
+  video.muted = true;
+  video.playsInline = true;
+  video.fetchPriority = "low";
+  video.addEventListener("error", () => {
+    preloadedVideoUrls.delete(upcoming.url);
+    console.warn("Could not preload slideshow video metadata.", upcoming.url);
+  }, { once: true });
+  preloadedVideoUrls.add(upcoming.url);
+  video.src = upcoming.url;
+  video.load();
 }
 
 function renderSong(song) {
@@ -230,7 +251,6 @@ function showSlide(index) {
     ? document.createElement("video")
     : document.createElement("img");
 
-  media.src = slide.url;
   media.className = "slide-media";
   media.alt = slide.type === "photo" ? slide.caption : "";
 
@@ -238,7 +258,7 @@ function showSlide(index) {
     media.controls = true;
     media.muted = true;
     media.playsInline = true;
-    media.preload = "metadata";
+    media.preload = "auto";
     media.setAttribute("aria-label", slide.title || "Birthday memory video");
     media.addEventListener("ended", () => {
       if (!gallery.contains(media)) {
@@ -248,18 +268,31 @@ function showSlide(index) {
       if (slideshowPlaying) showSlide(activeSlide + 1);
     });
     media.addEventListener("playing", () => {
-      if (gallery.contains(media)) startCelebration();
+      if (gallery.contains(media)) {
+        gallery.classList.remove("is-loading");
+        startCelebration();
+      }
     });
     media.addEventListener("pause", () => {
       if (gallery.contains(media)) stopCelebration();
     });
     media.addEventListener("error", () => {
-      if (gallery.contains(media)) stopCelebration();
+      if (!gallery.contains(media)) return;
+      stopCelebration();
+      gallery.classList.remove("is-loading");
+      const errorMessage = document.createElement("p");
+      errorMessage.className = "loading media-error";
+      errorMessage.textContent = "This video could not load. Use the arrows to view another memory.";
+      gallery.replaceChildren(errorMessage, kind, caption);
+      console.error("Could not load slideshow video.", slide.url, media.error);
+      if (slideshowPlaying) {
+        slideshowTimer = window.setTimeout(() => showSlide(activeSlide + 1), 4000);
+      }
     });
+    media.addEventListener("loadeddata", () => {
+      if (gallery.contains(media)) gallery.classList.remove("is-loading");
+    }, { once: true });
     media.addEventListener("play", stopSlideshowTimer, { once: true });
-    media.play().catch((error) => {
-      console.info("Video autoplay was blocked; use the video controls to play.", error);
-    });
   } else {
     media.loading = "eager";
     media.decoding = "async";
@@ -274,6 +307,30 @@ function showSlide(index) {
         openImage(slide.url, slide.caption);
       }
     });
+    media.addEventListener("error", () => {
+      if (!gallery.contains(media)) return;
+      const errorMessage = document.createElement("p");
+      errorMessage.className = "loading media-error";
+      errorMessage.textContent = "This photo could not load. Use the arrows to view another memory.";
+      gallery.classList.remove("is-loading");
+      gallery.replaceChildren(errorMessage, kind, caption);
+      console.error("Could not load slideshow photo.", slide.url);
+      if (slideshowPlaying) {
+        slideshowTimer = window.setTimeout(() => showSlide(activeSlide + 1), 4000);
+      }
+    }, { once: true });
+    media.addEventListener("load", () => {
+      media.decode().then(() => {
+        if (!gallery.contains(media)) return;
+        gallery.classList.remove("is-loading");
+        updateSlideshowTimer();
+      }).catch((error) => {
+        if (!gallery.contains(media)) return;
+        gallery.classList.remove("is-loading");
+        console.error("Could not decode slideshow photo.", slide.url, error);
+        updateSlideshowTimer();
+      });
+    }, { once: true });
   }
 
   const caption = document.createElement("p");
@@ -284,23 +341,22 @@ function showSlide(index) {
   kind.className = "slide-kind";
   kind.textContent = slide.type === "video" ? "Video memory" : "Photo memory";
 
-  if (slide.type === "photo") {
-    media.addEventListener("error", () => {
-      if (!gallery.contains(media)) return;
-      const errorMessage = document.createElement("p");
-      errorMessage.className = "loading media-error";
-      errorMessage.textContent = "This photo could not load. Use the arrows to view another memory.";
-      gallery.replaceChildren(errorMessage, kind, caption);
-      console.error("Could not load slideshow photo.", slide.url);
-    }, { once: true });
-  }
-
+  gallery.classList.add("is-loading");
   gallery.replaceChildren(media, kind, caption);
+  media.src = slide.url;
+  if (slide.type === "video") {
+    media.play().catch((error) => {
+      if (error.name !== "NotAllowedError") {
+        console.error("Video playback could not start.", error);
+      }
+    });
+  }
   if (slide.type === "photo") {
     startCelebration();
   }
   slideCount.textContent = `${String(activeSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
   preloadUpcomingPhotos();
+  preloadUpcomingVideo();
   updateSlideshowTimer();
 }
 
@@ -312,7 +368,7 @@ function updateSlideshowTimer() {
     slideshowPlaying ? "Pause slideshow" : "Play slideshow",
   );
 
-  if (slideshowPlaying && slides[activeSlide]?.type === "photo") {
+  if (slideshowPlaying && slides[activeSlide]?.type === "photo" && !gallery.classList.contains("is-loading")) {
     slideshowTimer = window.setTimeout(() => showSlide(activeSlide + 1), 5000);
   }
 }

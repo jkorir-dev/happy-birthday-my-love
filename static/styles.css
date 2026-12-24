@@ -258,6 +258,22 @@ h1 {
   box-shadow: 0 24px 80px rgba(48, 20, 42, 0.15);
 }
 
+.gallery.is-loading::before {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  color: white;
+  background: rgba(23, 10, 32, 0.78);
+  content: "Loading memory…";
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transform: translate(-50%, -50%);
+}
+
 .slide-media {
   position: absolute;
   inset: 0;
@@ -281,7 +297,7 @@ h1 {
 
 .slide-kind {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   left: 26px;
   bottom: 90px;
   color: #f2c8d1;
@@ -292,7 +308,7 @@ h1 {
 
 .memory-caption {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   right: 0;
   bottom: 0;
   left: 0;
