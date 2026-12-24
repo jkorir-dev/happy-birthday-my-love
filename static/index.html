@@ -25,6 +25,7 @@
         </button>
         <div class="nav-links">
           <a href="#memories">Memories</a>
+          <a href="#gifts">Wishes &amp; gifts</a>
           <button class="note-button" type="button" data-open-note>Secret note</button>
         </div>
       </nav>
@@ -60,6 +61,65 @@
         <span>With all my love</span>
       </div>
     </header>
+
+    <section class="birthday-extras" id="gifts" aria-labelledby="extras-heading">
+      <div class="birthday-extras-inner">
+        <p class="eyebrow">Celebrate together</p>
+        <h2 id="extras-heading">Birthday wishes &amp; gifts</h2>
+        <div class="gift-grid">
+          <article class="gift-card">
+            <p class="gift-label">Send a gift</p>
+            <h3>M-Pesa</h3>
+            <p>Send your birthday gift to this M-Pesa number.</p>
+            <div class="gift-detail">
+              <code>0741666572</code>
+              <button type="button" class="gift-copy" data-copy-value="0741666572" data-copy-label="M-Pesa number">
+                Copy number
+              </button>
+            </div>
+          </article>
+
+          <article class="gift-card">
+            <p class="gift-label">Send a digital gift</p>
+            <h3>USDT</h3>
+            <img
+              class="gift-qr"
+              src="/static/usdt-bep20.jpeg"
+              alt="USDT deposit QR code for the BNB Smart Chain, BEP20 network"
+              loading="lazy"
+              decoding="async"
+            />
+            <p class="network-warning">USDT on BNB Smart Chain (BEP20) only. Sending on another network may result in lost funds.</p>
+            <div class="gift-detail wallet-detail">
+              <code>0x43ac901c548c2da58f2e7bdb58f44ef4d79d3ef6</code>
+              <button
+                type="button"
+                class="gift-copy"
+                data-copy-value="0x43ac901c548c2da58f2e7bdb58f44ef4d79d3ef6"
+                data-copy-label="USDT address"
+              >
+                Copy address
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <article class="wish-card">
+          <p class="gift-label">Send her a private birthday wish</p>
+          <h3>Make her day a little brighter</h3>
+          <p>Your message opens in WhatsApp and goes directly to her.</p>
+          <a
+            class="wish-link"
+            href="https://wa.me/254701286896?text=Happy%20Birthday%2C%20Beautiful!%20%F0%9F%8E%89%F0%9F%8E%82%F0%9F%92%95"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Send a birthday wish
+          </a>
+        </article>
+        <p class="gift-status" id="gift-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
 
     <div class="celebration-layer" id="celebration-layer" aria-hidden="true"></div>
 

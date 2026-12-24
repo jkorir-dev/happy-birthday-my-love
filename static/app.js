@@ -22,6 +22,7 @@ let slideshowPlaying = true;
 let celebrationTimer;
 let celebrationStartsLeft = Math.random() < 0.5;
 let birthdayAudio;
+const preloadedPhotoUrls = new Set();
 let featuredPhoto;
 let shareCardBlob;
 let shareCardPreviewUrl;
@@ -61,6 +62,27 @@ function renderSlideshow() {
   slideshowControls.hidden = false;
   showSlide(0);
   updateSlideshowTimer();
+}
+
+function preloadUpcomingPhotos() {
+  let preloadedCount = 0;
+  for (let distance = 1; distance < slides.length && preloadedCount < 2; distance += 1) {
+    const upcoming = slides[(activeSlide + distance) % slides.length];
+    if (upcoming.type !== "photo" || preloadedPhotoUrls.has(upcoming.url)) {
+      continue;
+    }
+
+    const image = new Image();
+    image.decoding = "async";
+    image.fetchPriority = "low";
+    image.addEventListener("error", () => {
+      preloadedPhotoUrls.delete(upcoming.url);
+      console.warn("Could not preload a slideshow photo.", upcoming.url);
+    }, { once: true });
+    preloadedPhotoUrls.add(upcoming.url);
+    image.src = upcoming.url;
+    preloadedCount += 1;
+  }
 }
 
 function renderSong(song) {
@@ -240,6 +262,8 @@ function showSlide(index) {
     });
   } else {
     media.loading = "eager";
+    media.decoding = "async";
+    media.fetchPriority = "high";
     media.addEventListener("click", () => openImage(slide.url, slide.caption));
     media.setAttribute("role", "button");
     media.setAttribute("tabindex", "0");
@@ -260,11 +284,23 @@ function showSlide(index) {
   kind.className = "slide-kind";
   kind.textContent = slide.type === "video" ? "Video memory" : "Photo memory";
 
+  if (slide.type === "photo") {
+    media.addEventListener("error", () => {
+      if (!gallery.contains(media)) return;
+      const errorMessage = document.createElement("p");
+      errorMessage.className = "loading media-error";
+      errorMessage.textContent = "This photo could not load. Use the arrows to view another memory.";
+      gallery.replaceChildren(errorMessage, kind, caption);
+      console.error("Could not load slideshow photo.", slide.url);
+    }, { once: true });
+  }
+
   gallery.replaceChildren(media, kind, caption);
   if (slide.type === "photo") {
     startCelebration();
   }
   slideCount.textContent = `${String(activeSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+  preloadUpcomingPhotos();
   updateSlideshowTimer();
 }
 
@@ -378,6 +414,24 @@ function moveSlide(direction) {
 
 document.querySelector("#previous-slide").addEventListener("click", () => moveSlide(-1));
 document.querySelector("#next-slide").addEventListener("click", () => moveSlide(1));
+
+const giftStatus = document.querySelector("#gift-status");
+document.querySelectorAll("[data-copy-value]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    if (!navigator.clipboard?.writeText) {
+      giftStatus.textContent = "Copy is unavailable in this browser. You can select and copy the displayed value.";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyValue);
+      giftStatus.textContent = `${button.dataset.copyLabel} copied.`;
+    } catch (error) {
+      giftStatus.textContent = `Could not copy the ${button.dataset.copyLabel.toLowerCase()}. Please select and copy it manually.`;
+      console.error("Could not copy birthday gift details.", error);
+    }
+  });
+});
 
 toggleSlideshowButton.addEventListener("click", () => {
   slideshowPlaying = !slideshowPlaying;
